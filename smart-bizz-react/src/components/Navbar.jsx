@@ -1,51 +1,190 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
+import { ArrowRight, Menu, X } from "lucide-react";
 import { navItems, site } from "../config/site";
+
+const DESKTOP = "(min-width: 1280px)"; // Tailwind `xl`, where the full link bar appears
+const EASE = [0.22, 1, 0.36, 1];
+
+// The panel swings open like a door hinged on the right edge, then its rows flip in one by one.
+const panelMotion = {
+  closed: { rotateY: -88, opacity: 0.4, transition: { duration: 0.3, ease: [0.5, 0, 0.75, 0] } },
+  open: {
+    rotateY: 0,
+    opacity: 1,
+    transition: { duration: 0.6, ease: EASE, delayChildren: 0.15, staggerChildren: 0.05 },
+  },
+};
+const rowMotion = {
+  closed: { rotateX: -80, y: 18, opacity: 0 },
+  open: { rotateX: 0, y: 0, opacity: 1, transition: { duration: 0.5, ease: EASE } },
+};
+
+function Brand({ onClick }) {
+  return (
+    <Link
+      to="/"
+      onClick={onClick}
+      className="brand-3d flex min-w-0 items-center gap-3 rounded-full"
+      aria-label={`${site.name} — home`}
+    >
+      <img src={site.logo} alt="" className="brand-3d-logo h-10 w-10 shrink-0 object-contain" />
+      <span className="whitespace-nowrap font-serif text-lg font-semibold leading-none">
+        Smart Bizz <span className="text-gold-dark max-[359px]:block">Research Hub</span>
+      </span>
+    </Link>
+  );
+}
+
+/** Slide-in menu for phones and tablets. */
+function MobileMenu({ onClose }) {
+  const panelRef = useRef(null);
+  const closeRef = useRef(null);
+
+  useEffect(() => {
+    const opener = document.activeElement;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus({ preventScroll: true });
+
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+      if (e.key !== "Tab") return;
+      // Keep keyboard focus inside the open menu.
+      const items = panelRef.current?.querySelectorAll("a[href], button");
+      if (!items?.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const inside = panelRef.current.contains(document.activeElement);
+      if (e.shiftKey && (!inside || document.activeElement === first)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (!inside || document.activeElement === last)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    // The menu is hidden on wide screens, so close it if the window grows.
+    const wide = window.matchMedia(DESKTOP);
+    const onWide = () => wide.matches && onClose();
+
+    window.addEventListener("keydown", onKey);
+    wide.addEventListener("change", onWide);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      wide.removeEventListener("change", onWide);
+      document.body.style.overflow = "";
+      opener?.focus?.({ preventScroll: true });
+    };
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-[70] xl:hidden">
+      <motion.div
+        aria-hidden
+        onClick={onClose}
+        className="absolute inset-0 bg-white/50"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.25 }}
+      />
+      <motion.div
+        ref={panelRef}
+        id="mobile-menu"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Site menu"
+        className="absolute inset-y-0 right-0 flex w-full flex-col bg-paper shadow-2xl sm:max-w-sm"
+        style={{ transformPerspective: 1400, transformOrigin: "100% 50%" }}
+        variants={panelMotion}
+        initial="closed"
+        animate="open"
+        exit="closed"
+      >
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
+          <Brand onClick={onClose} />
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close menu"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 transition-colors hover:border-gold hover:text-gold-dark"
+          >
+            <X className="h-5 w-5" aria-hidden />
+          </button>
+        </div>
+
+        <nav aria-label="Mobile" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4">
+          <ul className="space-y-1">
+            {navItems.map((item) => (
+              <motion.li
+                key={item.id}
+                variants={rowMotion}
+                style={{ transformPerspective: 700, transformOrigin: "50% 0%" }}
+              >
+                <NavLink
+                  to={item.path}
+                  end
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    `flex min-h-[3.25rem] items-center rounded-2xl px-4 font-serif text-2xl font-medium transition-colors ${
+                      isActive ? "bg-blush text-gold-dark" : "text-white hover:bg-navy-950 active:bg-navy-950"
+                    }`
+                  }
+                >
+                  {item.label}
+                </NavLink>
+              </motion.li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="shrink-0 border-t border-white/10 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <Link
+            to="/contact"
+            onClick={onClose}
+            className="btn-3d flex min-h-[3rem] items-center justify-center gap-2 rounded-full bg-gold-dark px-6 text-sm font-semibold text-paper"
+          >
+            Let's Collaborate
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
 
 export default function Navbar() {
   const { scrollY } = useScroll();
   const { pathname } = useLocation();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = useRef(() => setMenuOpen(false)).current;
 
   useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 40));
 
   // Close the mobile menu whenever the page changes.
   useEffect(() => setMenuOpen(false), [pathname]);
 
-  useEffect(() => {
-    document.body.style.overflow = menuOpen ? "hidden" : "";
-    const onKey = (e) => e.key === "Escape" && setMenuOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-    };
-  }, [menuOpen]);
-
   return (
     <>
       <motion.header
-        initial={{ y: -40, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 1, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        initial={{ rotateX: -75, y: -30, opacity: 0 }}
+        animate={{ rotateX: 0, y: 0, opacity: 1 }}
+        transition={{ duration: 0.9, delay: 0.2, ease: EASE }}
+        style={{ transformPerspective: 900, transformOrigin: "50% 0%" }}
         className="fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6"
       >
         <nav
           aria-label="Primary"
-          className={`mx-auto flex max-w-7xl items-center justify-between rounded-full px-4 py-2.5 transition-all duration-500 sm:px-6 ${
+          className={`mx-auto flex max-w-7xl items-center justify-between gap-4 rounded-full border py-2 pl-4 pr-2 transition-[background-color,border-color,box-shadow] duration-300 ${
             scrolled
-              ? "border border-white/10 bg-paper/80 shadow-[0_14px_40px_-22px_rgba(20,41,74,.35)] backdrop-blur-xl"
-              : "border border-transparent bg-transparent"
+              ? "border-white/10 bg-paper shadow-[0_14px_40px_-22px_rgba(20,41,74,.45)]"
+              : "border-white/[0.06] bg-paper/70"
           }`}
         >
-          <Link to="/" className="flex items-center gap-3" aria-label={`${site.name} — home`}>
-            <img src={site.logo} alt="" className="h-9 w-9 object-contain" />
-            <span className="hidden whitespace-nowrap font-serif text-lg leading-none tracking-wide sm:block xl:hidden 2xl:block">
-              Smart Bizz <span className="text-gold">Research Hub</span>
-            </span>
-          </Link>
+          <Brand />
 
           <ul className="hidden items-center gap-1 xl:flex">
             {navItems.map((item) => (
@@ -54,8 +193,8 @@ export default function Navbar() {
                   to={item.path}
                   end
                   className={({ isActive }) =>
-                    `relative whitespace-nowrap rounded-full px-3 py-2 text-[0.7rem] font-medium uppercase tracking-[0.14em] transition-colors ${
-                      isActive ? "text-gold-light" : "text-white/70 hover:text-white"
+                    `relative flex h-11 items-center whitespace-nowrap rounded-full px-4 text-[0.9rem] font-semibold transition-colors ${
+                      isActive ? "text-gold-dark" : "roll-3d text-white/80"
                     }`
                   }
                 >
@@ -64,11 +203,21 @@ export default function Navbar() {
                       {isActive && (
                         <motion.span
                           layoutId="nav-pill"
-                          className="absolute inset-0 rounded-full bg-white/[0.07]"
+                          className="absolute inset-0 rounded-full bg-blush"
                           transition={{ type: "spring", stiffness: 380, damping: 32 }}
                         />
                       )}
-                      <span className="relative">{item.label}</span>
+                      {isActive ? (
+                        <span className="relative">{item.label}</span>
+                      ) : (
+                        // Two faces of a block: hovering rolls the gold one to the front.
+                        <span className="roll-3d-block">
+                          <span className="roll-3d-front">{item.label}</span>
+                          <span className="roll-3d-under text-gold-dark" aria-hidden>
+                            {item.label}
+                          </span>
+                        </span>
+                      )}
                     </>
                   )}
                 </NavLink>
@@ -76,102 +225,29 @@ export default function Navbar() {
             ))}
           </ul>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2">
             <Link
               to="/contact"
-              className="hidden whitespace-nowrap rounded-full border border-gold/60 bg-blush px-5 py-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-gold-light transition-all duration-300 hover:bg-gold hover:text-paper md:inline-block"
+              className="btn-3d hidden h-10 items-center whitespace-nowrap rounded-full bg-gold-dark px-6 text-[0.9rem] font-semibold text-paper md:inline-flex"
             >
               Let's Collaborate
             </Link>
             <button
               type="button"
-              className="relative z-[60] flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-paper/80 xl:hidden"
-              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-paper transition-colors hover:border-gold hover:text-gold-dark xl:hidden"
+              aria-label="Open menu"
+              aria-haspopup="dialog"
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
-              onClick={() => setMenuOpen((open) => !open)}
+              onClick={() => setMenuOpen(true)}
             >
-              <span className="relative block h-3.5 w-5">
-                <motion.span
-                  className="absolute left-0 top-0 h-px w-5 bg-white"
-                  animate={menuOpen ? { rotate: 45, y: 7 } : { rotate: 0, y: 0 }}
-                />
-                <motion.span
-                  className="absolute left-0 top-[7px] h-px w-3.5 bg-gold"
-                  animate={menuOpen ? { opacity: 0, x: 8 } : { opacity: 1, x: 0 }}
-                />
-                <motion.span
-                  className="absolute left-0 top-[14px] h-px w-5 bg-white"
-                  animate={menuOpen ? { rotate: -45, y: -7 } : { rotate: 0, y: 0 }}
-                />
-              </span>
+              <Menu className="h-5 w-5" aria-hidden />
             </button>
           </div>
         </nav>
       </motion.header>
 
-      <AnimatePresence>
-        {menuOpen && (
-          <motion.div
-            id="mobile-menu"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Site menu"
-            className="fixed inset-0 z-[55] flex flex-col justify-center overflow-y-auto bg-navy-950/95 px-8 backdrop-blur-xl xl:hidden"
-            initial={{ clipPath: "circle(0% at calc(100% - 44px) 44px)" }}
-            animate={{ clipPath: "circle(150% at calc(100% - 44px) 44px)" }}
-            exit={{ clipPath: "circle(0% at calc(100% - 44px) 44px)" }}
-            transition={{ duration: 0.7, ease: [0.76, 0, 0.24, 1] }}
-          >
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(10,134,199,.10),transparent_50%),radial-gradient(circle_at_10%_90%,rgba(185,138,53,.12),transparent_50%)]" />
-            <ul className="relative space-y-1">
-              {navItems.map((item, i) => (
-                <motion.li
-                  key={item.id}
-                  initial={{ opacity: 0, y: 24 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.25 + i * 0.06 }}
-                >
-                  <NavLink
-                    to={item.path}
-                    end
-                    onClick={() => setMenuOpen(false)}
-                    className="group flex items-baseline gap-4 py-2 font-serif text-4xl sm:text-5xl"
-                  >
-                    {({ isActive }) => (
-                      <>
-                        <span className="font-sans text-xs tracking-widest text-gold/70">0{i + 1}</span>
-                        <span
-                          className={`transition-colors ${
-                            isActive ? "text-gold-light" : "text-white group-hover:text-gold-light"
-                          }`}
-                        >
-                          {item.label}
-                        </span>
-                      </>
-                    )}
-                  </NavLink>
-                </motion.li>
-              ))}
-            </ul>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.75 }}
-              className="relative mt-10"
-            >
-              <Link
-                to="/contact"
-                onClick={() => setMenuOpen(false)}
-                className="inline-flex w-fit rounded-full bg-gold px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.22em] text-paper"
-              >
-                Let's Collaborate
-              </Link>
-            </motion.div>
-            <p className="relative mt-10 font-serif italic text-white/50">{site.tagline}</p>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <AnimatePresence>{menuOpen && <MobileMenu key="menu" onClose={closeMenu} />}</AnimatePresence>
     </>
   );
 }

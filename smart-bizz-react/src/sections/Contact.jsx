@@ -6,6 +6,7 @@ import MagneticButton from "../components/MagneticButton";
 import { Eyebrow, SplitHeading } from "../components/Typography";
 import { interestOptions, site } from "../config/site";
 import { useInterest } from "../context/InterestContext";
+import { sendToPortal } from "../lib/portal";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^\+?[0-9\s\-()]{7,20}$/;
@@ -113,9 +114,15 @@ ${values.message}`;
         source: "Smart Bizz Research Hub website",
       };
 
-      // 1. Save to Firebase (Firestore) — this is what the /admin page reads.
-      const { saveEnquiry } = await import("../lib/enquiries");
-      await saveEnquiry(enquiry);
+      // 1. Save it in both places: Firebase (read by the /admin page) and the
+      //    Operations Portal's "Web Queries" page. Either one is enough to succeed.
+      //    (Firestore rules allow only the fields above, so `page` goes to the portal alone.)
+      const saves = [import("../lib/enquiries").then(({ saveEnquiry }) => saveEnquiry(enquiry))];
+      if (site.portal.url) saves.push(sendToPortal({ ...enquiry, page: window.location.href }));
+      saves.forEach((p, i) =>
+        p.catch((err) => console.warn(`[Smart Bizz] Saving to ${i ? "the portal" : "Firebase"} failed:`, err)),
+      );
+      await Promise.any(saves);
 
       // 2. Optional: also forward to an email service (Formspree / Web3Forms) if configured.
       if (site.form.endpoint) {
@@ -127,7 +134,7 @@ ${values.message}`;
         if (site.form.accessKey) payload.access_key = site.form.accessKey;
         fetch(site.form.endpoint, {
           method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          headers: { "Content-Type": "text/plain;charset=utf-8", Accept: "application/json" },
           body: JSON.stringify(payload),
         }).catch((err) => console.warn("[Smart Bizz] Email forwarding failed:", err));
       }
@@ -138,7 +145,8 @@ ${values.message}`;
       setInterest("");
     } catch (err) {
       setStatus("error");
-      const timedOut = err?.name === "TimeoutError";
+      const errs = err instanceof AggregateError ? err.errors : [err];
+      const timedOut = errs.length > 0 && errs.every((e) => e?.name === "TimeoutError");
       setFeedback(
         timedOut
           ? "The request timed out. Please check your connection and try again."

@@ -2,7 +2,7 @@
 
 React (Vite) source for the Smart Bizz Research Hub website.
 
-Stack: React 18, Tailwind CSS 3, framer-motion, GSAP, lucide-react.
+Stack: React 18, Tailwind CSS 3, framer-motion, lucide-react.
 
 ## Run
 

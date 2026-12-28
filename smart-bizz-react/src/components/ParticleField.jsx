@@ -1,6 +1,34 @@
 import { useEffect, useRef } from "react";
 import { isLowPowerDevice, usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 
+const SPRITE_SIZE = 32;
+const GLOW_SCALE = 3; // halo radius relative to the dot
+const spriteCache = new Map();
+
+/** Glowing dot drawn once per colour, then stamped — far cheaper than shadowBlur every frame. */
+function glowSprite(color) {
+  let sprite = spriteCache.get(color);
+  if (!sprite) {
+    sprite = document.createElement("canvas");
+    sprite.width = sprite.height = SPRITE_SIZE;
+    const c = sprite.getContext("2d");
+    const mid = SPRITE_SIZE / 2;
+    const halo = c.createRadialGradient(mid, mid, 0, mid, mid, mid);
+    halo.addColorStop(0, color);
+    halo.addColorStop(1, `${color}00`); // same hue, fully clear (colours are #RRGGBB)
+    c.fillStyle = halo;
+    c.globalAlpha = 0.3;
+    c.fillRect(0, 0, SPRITE_SIZE, SPRITE_SIZE);
+    c.globalAlpha = 1;
+    c.fillStyle = color;
+    c.beginPath();
+    c.arc(mid, mid, mid / GLOW_SCALE, 0, Math.PI * 2);
+    c.fill();
+    spriteCache.set(color, sprite);
+  }
+  return sprite;
+}
+
 /**
  * Lightweight canvas particle layer.
  * mode: "float" | "rise" | "fall" | "erupt" | "twinkle" | "network"
@@ -32,7 +60,8 @@ export default function ParticleField({
     let width = 0;
     let height = 0;
     let frame = 0;
-    let visible = true;
+    let timer = 0;
+    let onScreen = false;
     let last = performance.now();
 
     const rand = (min, max) => min + Math.random() * (max - min);
@@ -91,9 +120,8 @@ export default function ParticleField({
     let particles = [];
 
     const resize = () => {
-      const rect = canvas.getBoundingClientRect();
-      width = rect.width;
-      height = rect.height;
+      width = canvas.clientWidth;
+      height = canvas.clientHeight;
       canvas.width = Math.max(1, Math.floor(width * dpr));
       canvas.height = Math.max(1, Math.floor(height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -151,29 +179,42 @@ export default function ParticleField({
         }
 
         ctx.globalAlpha = alpha;
-        ctx.fillStyle = p.c;
         if (glow) {
-          ctx.shadowBlur = p.r * 5;
-          ctx.shadowColor = p.c;
+          const half = p.r * GLOW_SCALE;
+          ctx.drawImage(glowSprite(p.c), p.x - half, p.y - half, half * 2, half * 2);
+        } else {
+          ctx.fillStyle = p.c;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
         }
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
       }
-      ctx.shadowBlur = 0;
       ctx.globalAlpha = 1;
     };
 
-    const loop = (time) => {
-      const dt = Math.min(0.05, (time - last) / 1000);
-      last = time;
-      draw(time, dt);
+    // These particles drift slowly, so ~30 fps is plenty on phones and weak devices.
+    // Sleeping between frames lets the browser rest instead of waking for every refresh.
+    const next = () => {
       frame = requestAnimationFrame(loop);
     };
 
-    const start = () => {
+    const loop = (time) => {
+      if (lowPower) timer = setTimeout(next, 24);
+      else next();
+      const dt = Math.min(0.05, (time - last) / 1000);
+      last = time;
+      draw(time, dt);
+    };
+
+    const stop = () => {
       cancelAnimationFrame(frame);
-      if (reducedMotion || !active || !visible) {
+      clearTimeout(timer);
+    };
+
+    const start = () => {
+      stop();
+      if (!onScreen || document.hidden) return;
+      if (reducedMotion || !active) {
         draw(performance.now(), 0);
         return;
       }
@@ -182,9 +223,9 @@ export default function ParticleField({
     };
 
     resize();
-    start();
 
     const resizeObserver = new ResizeObserver(() => {
+      if (canvas.clientWidth === width && canvas.clientHeight === height) return;
       resize();
       start();
     });
@@ -192,24 +233,20 @@ export default function ParticleField({
 
     const intersectionObserver = new IntersectionObserver(
       ([entry]) => {
-        visible = entry.isIntersecting;
+        onScreen = entry.isIntersecting;
         start();
       },
       { rootMargin: "100px" },
     );
     intersectionObserver.observe(canvas);
 
-    const onVisibility = () => {
-      visible = !document.hidden;
-      start();
-    };
-    document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener("visibilitychange", start);
 
     return () => {
-      cancelAnimationFrame(frame);
+      stop();
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
-      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("visibilitychange", start);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, count, speed, active, reducedMotion, origin[0], origin[1]]);

@@ -1,7 +1,6 @@
 import { Suspense, lazy, useEffect } from "react";
 import { Link, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { MotionConfig, motion, useScroll, useSpring } from "framer-motion";
-import { ArrowLeft } from "lucide-react";
 import { InterestProvider } from "./context/InterestContext";
 import OceanBackground from "./components/OceanBackground";
 import Navbar from "./components/Navbar";
@@ -19,17 +18,30 @@ const AdminApp = lazy(() => import("./admin/AdminApp"));
 
 const SITE_TITLE = "Smart Bizz Research Hub";
 
-/** "← Back to home" link shown at the top of inner pages. */
+/** Circle-arrow "back to home" button shown at the top of inner pages. */
 function BackToHome() {
   return (
     <div className="relative z-10 px-6 pt-28 -mb-16 sm:px-10 md:-mb-24 lg:px-16">
       <div className="container-x">
         <Link
           to="/"
-          className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-paper/70 px-5 py-2.5 text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-white/70 backdrop-blur-md transition-colors hover:border-gold hover:text-gold-dark"
+          aria-label="Back to home"
+          title="Back to home"
+          className="inline-flex h-11 w-11 rounded-full bg-paper text-white transition-colors hover:text-gold-dark"
         >
-          <ArrowLeft className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-1" aria-hidden />
-          Back to home
+          <svg
+            viewBox="100 100 1000 1000"
+            className="h-full w-full"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="75"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <circle cx="600" cy="600" r="462.5" />
+            <path d="M788 600H412.5M563 450 412.5 600 563 750" />
+          </svg>
         </Link>
       </div>
     </div>
@@ -41,7 +53,7 @@ function Page({ title, back = false, children }) {
   const { pathname } = useLocation();
   useEffect(() => {
     document.title = title ? `${title} — ${SITE_TITLE}` : `${SITE_TITLE} — Five Elements. One Vision. Infinite Possibilities.`;
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }, [title, pathname]);
   return (
     <>

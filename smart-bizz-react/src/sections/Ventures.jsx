@@ -34,7 +34,7 @@ function VentureCard({ venture, index }) {
   const tiltY = useMotionValue(0);
   const rotateX = useSpring(tiltX, { stiffness: 150, damping: 15 });
   const rotateY = useSpring(tiltY, { stiffness: 150, damping: 15 });
-  const glowLeft = useTransform(rotateY, [-8, 8], ["0%", "100%"]);
+  const glowX = useTransform(rotateY, [-8, 8], ["0%", "200%"]);
 
   return (
     <motion.article
@@ -57,8 +57,8 @@ function VentureCard({ venture, index }) {
     >
       <motion.div
         aria-hidden
-        className="pointer-events-none absolute -top-1/2 h-full w-1/2 rounded-full bg-blush blur-3xl transition-opacity duration-500 group-hover:opacity-100 md:opacity-0"
-        style={{ left: glowLeft }}
+        className="pointer-events-none absolute -top-1/2 left-0 h-full w-1/2 bg-[radial-gradient(closest-side,#F7EEDD,rgba(247,238,221,0))] transition-opacity duration-500 group-hover:opacity-100 md:opacity-0"
+        style={{ x: glowX }}
       />
       <div className="relative flex items-center justify-between">
         <venture.Icon aria-hidden className="h-7 w-7 text-gold" strokeWidth={1.3} />
@@ -75,7 +75,7 @@ function VentureCard({ venture, index }) {
 export default function Ventures() {
   return (
     <section id="ventures" aria-labelledby="ventures-title" className="grain section-pad relative overflow-hidden">
-      <div aria-hidden className="absolute right-0 top-0 h-[600px] w-[600px] rounded-full bg-ocean/60 blur-[140px]" />
+      <div aria-hidden className="absolute -right-36 -top-36 h-[880px] w-[880px] bg-[radial-gradient(closest-side,rgba(207,226,244,.6),rgba(207,226,244,0))]" />
       <div className="container-x relative">
         <Eyebrow>Future Ventures</Eyebrow>
         <div className="mt-6 grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-end">

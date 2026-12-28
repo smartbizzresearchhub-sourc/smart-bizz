@@ -1,5 +1,6 @@
 import { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion } from "framer-motion";
+import Parallax from "../components/Parallax";
 import ParticleField from "../components/ParticleField";
 import { Eyebrow, SplitHeading, fadeUp } from "../components/Typography";
 
@@ -28,8 +29,6 @@ const paragraphs = [
 
 export default function About() {
   const ref = useRef(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const quoteY = useTransform(scrollYProgress, [0, 1], [60, -60]);
 
   return (
     <section
@@ -54,13 +53,18 @@ export default function About() {
               className="font-serif text-5xl leading-[1.02] sm:text-6xl lg:text-7xl"
               gold={["Into", "possibilities"]}
             />
-            <motion.div style={{ y: quoteY }} className="mt-12 hidden border-l border-gold/50 pl-6 lg:block">
+            <Parallax
+              target={ref}
+              offset={["start end", "end start"]}
+              y={[60, -60]}
+              className="mt-12 hidden border-l border-gold/50 pl-6 lg:block"
+            >
               <p className="font-serif text-2xl italic leading-snug text-white/85">
                 “We believe every successful business begins with an idea, grows through research,
                 transforms through innovation and reaches its potential through strategic execution.”
               </p>
               <p className="mt-4 text-xs uppercase tracking-[0.28em] text-gold/80">Our philosophy</p>
-            </motion.div>
+            </Parallax>
           </div>
 
           <div className="space-y-6 text-[1.02rem] leading-relaxed text-white/75">

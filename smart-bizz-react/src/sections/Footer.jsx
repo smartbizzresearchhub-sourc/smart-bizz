@@ -1,6 +1,7 @@
 import { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion } from "framer-motion";
 import { ArrowUp } from "lucide-react";
+import Parallax from "../components/Parallax";
 import ParticleField from "../components/ParticleField";
 import { navItems, site } from "../config/site";
 import { useInterest } from "../context/InterestContext";
@@ -19,9 +20,6 @@ const footerServices = [
 export default function Footer() {
   const ref = useRef(null);
   const { startConversation } = useInterest();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
-  const footerY = useTransform(scrollYProgress, [0, 1], ["-18%", "0%"]);
-  const footerOpacity = useTransform(scrollYProgress, [0, 0.6], [0.2, 1]);
   const year = new Date().getFullYear();
   const { email, phone, address, website } = site.contact;
   const hasContact = email || phone || address;
@@ -42,8 +40,8 @@ export default function Footer() {
           Our promise
         </motion.p>
         <motion.h2
-          initial={{ opacity: 0, y: 40, letterSpacing: "0.08em" }}
-          whileInView={{ opacity: 1, y: 0, letterSpacing: "-0.01em" }}
+          initial={{ opacity: 0, y: 40 }}
+          whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.5 }}
           transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
           className="relative mx-auto mt-6 max-w-5xl font-serif text-4xl leading-tight sm:text-6xl"
@@ -53,8 +51,13 @@ export default function Footer() {
         </motion.h2>
       </section>
 
-      <motion.footer
-        style={{ y: footerY, opacity: footerOpacity }}
+      <Parallax
+        as="footer"
+        target={ref}
+        offset={["start end", "end end"]}
+        y={["-18%", "0%"]}
+        opacity={[0.2, 1]}
+        opacityRange={[0, 0.6]}
         className="relative border-t border-white/10 px-6 pb-10 pt-20 sm:px-10 lg:px-16"
       >
         <div aria-hidden className="hairline absolute inset-x-0 top-0" />
@@ -172,7 +175,7 @@ export default function Footer() {
             </button>
           </div>
         </div>
-      </motion.footer>
+      </Parallax>
     </div>
   );
 }

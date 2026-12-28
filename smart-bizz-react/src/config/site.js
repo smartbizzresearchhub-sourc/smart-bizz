@@ -24,6 +24,10 @@ export const site = {
     endpoint: pick(runtime.formEndpoint, env.VITE_FORM_ENDPOINT),
     accessKey: pick(runtime.formAccessKey, env.VITE_FORM_ACCESS_KEY),
   },
+  // Operations Portal (Google Apps Script web app) — website enquiries also appear there.
+  portal: {
+    url: pick(runtime.portalUrl, env.VITE_PORTAL_URL),
+  },
   socials: [
     { label: "LinkedIn", href: pick(runtime.socials?.linkedin, env.VITE_SOCIAL_LINKEDIN) },
     { label: "Instagram", href: pick(runtime.socials?.instagram, env.VITE_SOCIAL_INSTAGRAM) },

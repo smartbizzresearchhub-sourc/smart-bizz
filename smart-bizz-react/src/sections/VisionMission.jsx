@@ -45,7 +45,7 @@ export default function VisionMission() {
           />
           <div
             aria-hidden
-            className="anim-spin-slow absolute -right-24 -top-24 h-72 w-72 rounded-full border border-white/[0.06]"
+            className="absolute -right-24 -top-24 h-72 w-72 rounded-full border border-white/[0.06]"
           />
           <item.Icon aria-hidden className={`relative h-8 w-8 ${item.color}`} strokeWidth={1.2} />
           <h2 className={`relative mt-6 text-xs font-semibold uppercase tracking-[0.32em] ${item.color} font-sans`}>

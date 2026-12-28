@@ -8,7 +8,7 @@ const base =
 const variants = {
   gold: "bg-gradient-to-r from-gold-dark via-gold to-[#C99B48] text-paper shadow-[0_12px_32px_-14px_rgba(148,102,31,.6)] hover:shadow-[0_16px_40px_-12px_rgba(148,102,31,.7)]",
   ghost:
-    "border border-white/20 bg-paper/70 text-white backdrop-blur-md hover:border-gold hover:text-gold-dark",
+    "border border-white/20 bg-paper/85 text-white hover:border-gold hover:text-gold-dark",
 };
 
 export default function MagneticButton({

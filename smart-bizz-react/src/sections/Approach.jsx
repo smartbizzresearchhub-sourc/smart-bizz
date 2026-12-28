@@ -1,7 +1,7 @@
-import { useRef } from "react";
-import { motion, useScroll, useSpring } from "framer-motion";
+import { useEffect, useRef } from "react";
+import { motion, useInView, useScroll, useSpring } from "framer-motion";
 import { Eyebrow, SplitHeading, fadeUp } from "../components/Typography";
-import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
+import { useMediaQuery, usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 
 const steps = [
   { n: "01", t: "Discover", d: "Understand the idea, problem or opportunity." },
@@ -15,11 +15,88 @@ const wavePath =
   "M100 100 C225 30 225 30 350 100 S475 170 600 100 S725 30 850 100 S975 170 1100 100";
 const nodeY = [100, 100, 100, 100, 100];
 
-export default function Approach() {
+/** Desktop: animated wave timeline. */
+function WaveTimeline() {
   const ref = useRef(null);
+  const svgRef = useRef(null);
+  const inView = useInView(ref);
   const reducedMotion = usePrefersReducedMotion();
+
+  // Only run the moving dots while the timeline is on screen.
+  useEffect(() => {
+    if (inView) svgRef.current?.unpauseAnimations();
+    else svgRef.current?.pauseAnimations();
+  }, [inView]);
+
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 85%", "end 55%"] });
   const progress = useSpring(scrollYProgress, { stiffness: 80, damping: 25 });
+
+  return (
+    <div ref={ref} className="relative mt-20">
+      <svg ref={svgRef} data-paused={!inView} viewBox="0 0 1200 200" className="w-full overflow-visible" aria-hidden>
+        <defs>
+          <linearGradient id="ap-line" x1="0" x2="1">
+            <stop offset="0" stopColor="#5FA9DA" />
+            <stop offset="1" stopColor="#D6A84B" />
+          </linearGradient>
+        </defs>
+        <path d={wavePath} fill="none" stroke="rgba(20,41,74,.10)" strokeWidth="2" />
+        <motion.path
+          d={wavePath}
+          fill="none"
+          stroke="url(#ap-line)"
+          strokeWidth="10"
+          opacity=".18"
+          style={{ pathLength: reducedMotion ? 1 : progress }}
+        />
+        <motion.path
+          d={wavePath}
+          fill="none"
+          stroke="url(#ap-line)"
+          strokeWidth="2"
+          strokeLinecap="round"
+          style={{ pathLength: reducedMotion ? 1 : progress }}
+        />
+        {!reducedMotion &&
+          [0, 1, 2, 3].map((i) => (
+            <circle
+              key={i}
+              r={i % 2 ? 2 : 3}
+              fill={i % 2 ? "#5FA9DA" : "#C99B48"}
+            >
+              <animateMotion dur="9s" begin={`${i * -2.25}s`} repeatCount="indefinite" path={wavePath} />
+            </circle>
+          ))}
+        {steps.map((step, i) => (
+          <g key={step.n} transform={`translate(${100 + i * 250} ${nodeY[i]})`}>
+            <circle r="22" fill="#FFFFFF" stroke="#B98A35" strokeOpacity=".5" />
+            <circle r="6" fill="#B98A35" className="anim-pulse" style={{ animationDelay: `${i * 0.6}s` }} />
+          </g>
+        ))}
+      </svg>
+      <div className="mt-6 grid grid-cols-5 gap-6">
+        {steps.map((step, i) => (
+          <motion.div
+            key={step.n}
+            custom={i}
+            variants={fadeUp}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true }}
+            className="group text-center"
+          >
+            <p className="text-xs font-semibold tracking-[0.3em] text-gold">{step.n}</p>
+            <h3 className="mt-3 font-serif text-3xl transition-colors group-hover:text-gold-light">{step.t}</h3>
+            <p className="mx-auto mt-3 max-w-[15rem] text-sm leading-relaxed text-white/60">{step.d}</p>
+          </motion.div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function Approach() {
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
 
   return (
     <section id="approach" aria-labelledby="approach-title" className="grain section-pad relative overflow-hidden">
@@ -38,72 +115,7 @@ export default function Approach() {
           />
         </div>
 
-        {/* Desktop: animated wave timeline */}
-        <div ref={ref} className="relative mt-20 hidden lg:block">
-          <svg viewBox="0 0 1200 200" className="w-full overflow-visible" aria-hidden>
-            <defs>
-              <linearGradient id="ap-line" x1="0" x2="1">
-                <stop offset="0" stopColor="#5FA9DA" />
-                <stop offset="1" stopColor="#D6A84B" />
-              </linearGradient>
-              <filter id="ap-glow">
-                <feGaussianBlur stdDeviation="4" />
-              </filter>
-            </defs>
-            <path d={wavePath} fill="none" stroke="rgba(20,41,74,.10)" strokeWidth="2" />
-            <motion.path
-              d={wavePath}
-              fill="none"
-              stroke="url(#ap-line)"
-              strokeWidth="6"
-              filter="url(#ap-glow)"
-              opacity=".5"
-              style={{ pathLength: reducedMotion ? 1 : progress }}
-            />
-            <motion.path
-              d={wavePath}
-              fill="none"
-              stroke="url(#ap-line)"
-              strokeWidth="2"
-              strokeLinecap="round"
-              style={{ pathLength: reducedMotion ? 1 : progress }}
-            />
-            {!reducedMotion &&
-              [0, 1, 2, 3].map((i) => (
-                <circle
-                  key={i}
-                  r={i % 2 ? 2 : 3}
-                  fill={i % 2 ? "#5FA9DA" : "#C99B48"}
-                  style={{ filter: "drop-shadow(0 0 4px rgba(185,138,53,.6))" }}
-                >
-                  <animateMotion dur="9s" begin={`${i * 2.25}s`} repeatCount="indefinite" path={wavePath} />
-                </circle>
-              ))}
-            {steps.map((step, i) => (
-              <g key={step.n} transform={`translate(${100 + i * 250} ${nodeY[i]})`}>
-                <circle r="22" fill="#FFFFFF" stroke="#B98A35" strokeOpacity=".5" />
-                <circle r="6" fill="#B98A35" className="anim-pulse" style={{ animationDelay: `${i * 0.6}s` }} />
-              </g>
-            ))}
-          </svg>
-          <div className="mt-6 grid grid-cols-5 gap-6">
-            {steps.map((step, i) => (
-              <motion.div
-                key={step.n}
-                custom={i}
-                variants={fadeUp}
-                initial="hidden"
-                whileInView="show"
-                viewport={{ once: true }}
-                className="group text-center"
-              >
-                <p className="text-xs font-semibold tracking-[0.3em] text-gold">{step.n}</p>
-                <h3 className="mt-3 font-serif text-3xl transition-colors group-hover:text-gold-light">{step.t}</h3>
-                <p className="mx-auto mt-3 max-w-[15rem] text-sm leading-relaxed text-white/60">{step.d}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
+        {isDesktop && <WaveTimeline />}
 
         {/* Mobile / tablet: vertical timeline */}
         <ol className="relative mt-14 space-y-10 border-l border-white/10 pl-8 lg:hidden">

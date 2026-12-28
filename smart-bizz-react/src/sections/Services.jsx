@@ -78,7 +78,7 @@ function ServiceCard({ service, index }) {
         mouseX.set(-200);
         mouseY.set(-200);
       }}
-      className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-paper p-8 shadow-[0_20px_50px_-35px_rgba(20,41,74,.35)] transition-[border-color,transform] duration-500 hover:-translate-y-1.5 hover:border-gold/40 sm:p-9"
+      className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-paper p-8 shadow-[0_20px_50px_-35px_rgba(20,41,74,.35)] transition-[border-color] duration-500 hover:border-gold/40 sm:p-9"
     >
       <motion.div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: spotlight }} />
       <div className="relative flex items-start justify-between">
@@ -116,7 +116,7 @@ export default function Services() {
     <section id="services" aria-labelledby="services-title" className="section-pad relative overflow-hidden">
       <div
         aria-hidden
-        className="absolute -left-40 top-20 h-[500px] w-[500px] rounded-full bg-ocean/40 blur-[120px]"
+        className="absolute -left-72 -top-12 h-[760px] w-[760px] bg-[radial-gradient(closest-side,rgba(207,226,244,.4),rgba(207,226,244,0))]"
       />
       <div className="container-x relative">
         <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
